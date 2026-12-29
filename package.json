@@ -1,0 +1,37 @@
+{
+  "name": "grok-agent-bridge",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Two-way local bridge between Grok Bot and Claude Code or Codex on your Mac",
+  "license": "MIT",
+  "author": "Lawrence Altaffer",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/laltaffer/grok-agent-bridge.git"
+  },
+  "keywords": [
+    "mcp",
+    "grok-bot",
+    "claude-code",
+    "codex",
+    "agents"
+  ],
+  "bin": {
+    "agent-bridge": "bin/agent-bridge.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "bench": "node scripts/bench.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "os": [
+    "darwin"
+  ],
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.24.0",
+    "zod": "^4.6.7"
+  }
+}

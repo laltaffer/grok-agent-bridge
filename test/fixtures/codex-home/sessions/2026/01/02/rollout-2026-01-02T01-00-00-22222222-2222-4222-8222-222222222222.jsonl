@@ -1,0 +1,6 @@
+{"timestamp":"2026-01-02T01:00:00Z","type":"session_meta","payload":{"id":"22222222-2222-4222-8222-222222222222"}}
+{"timestamp":"2026-01-02T01:00:01Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"Question"}]}}
+{"timestamp":"2026-01-02T01:00:02Z","type":"response_item","payload":{"type":"message","role":"assistant","phase":"commentary","status":"completed","content":[{"type":"output_text","text":"Working"}]}}
+{"timestamp":"2026-01-02T01:00:03Z","type":"response_item","payload":{"type":"message","role":"assistant","phase":"final_answer","status":"completed","content":[{"type":"output_text","text":"Done"}]}}
+{"timestamp":"2026-01-02T01:00:04Z","type":"event_msg","payload":{"type":"item_completed","item":{"type":"UserMessage","content":[{"type":"text","text":"Follow-up"}]}}}
+{"timestamp":"2026-01-02T01:00:05Z","type":"event_msg","payload":{"type":"item_completed","item":{"type":"AgentMessage","phase":"final_answer","content":[{"type":"Text","text":"Next"}]}}}

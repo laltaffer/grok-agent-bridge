@@ -1,0 +1,10 @@
+{"timestamp":"2026-01-02T00:00:00Z","type":"session_meta","payload":{"id":"11111111-1111-4111-8111-111111111111","cwd":"/fixture/project"}}
+{"timestamp":"2026-01-02T00:00:01Z","type":"event_msg","payload":{"type":"user_message","message":"Earlier question"}}
+{"timestamp":"2026-01-02T00:00:03Z","type":"event_msg","payload":{"type":"task_complete","last_agent_message":"Earlier answer"}}
+{"timestamp":"2026-01-02T00:00:04Z","type":"event_msg","payload":{"type":"user_message","message":"Question"}}
+{"timestamp":"2026-01-02T00:00:05Z","type":"event_msg","payload":{"type":"agent_message","message":"Progress","phase":"commentary"}}
+{"timestamp":"2026-01-02T00:00:06Z","type":"event_msg","payload":{"type":"task_complete","last_agent_message":"First answer"}}
+{"timestamp":"2026-01-02T00:00:07Z","type":"event_msg","payload":{"type":"user_message","message":"Follow-up"}}
+{"timestamp":"2026-01-02T00:00:08Z","type":"event_msg","payload":{"type":"agent_message","message":"Second answer","phase":"final_answer"}}
+{"timestamp":"2026-01-02T00:00:09Z","type":"event_msg","payload":{"type":"user_message","message":"Pending"}}
+{"timestamp":"2026-01-02T00:00:10Z","type":"event_msg","payload":{"type":"task_complete","last_agent_message":"Partial

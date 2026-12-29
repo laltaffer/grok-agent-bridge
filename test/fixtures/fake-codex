@@ -1,0 +1,18 @@
+#!/usr/bin/env node
+import assert from 'node:assert/strict';
+const args = process.argv.slice(2);
+assert.deepEqual(args.slice(0, 3), ['queue', '--thread', '11111111-1111-4111-8111-111111111111']);
+assert.equal(args.at(-1), '--resume');
+if (args[3] === '--message=--help') {
+  assert.equal(args.length, 5);
+} else {
+  assert.equal(args[3], '--message');
+  assert.equal(args.length, 6);
+  if (args[4] === 'fail') {
+    console.error('unknown thread');
+    process.exitCode = 1;
+  } else {
+    assert.equal(args[4], 'literal $(echo test) "quotes"\nnext');
+    console.error('warning: resume unavailable');
+  }
+}
