@@ -18,7 +18,7 @@ Run it from the folder of the project the message is about. It refuses to send f
 
 - `<bot>` is the bot's name in lowercase with dashes: "Chief of Staff" is `chief-of-staff`.
 - Send only what the user asked to send. Write it so it stands alone: the bot has not seen this session.
-- With `--wait`, run it in the background. It exits when the bot replies, and the reply is in its output.
+- With `--wait`, run it in the background. It exits when the bot replies, and the reply is in its output. Then run `agent-bridge wait <message_id>` in the background: the bot may correct or add to its answer, and that wakes you again. A correction replaces what you recorded from the first answer.
 - "No webhook is set up" means the bot sees the message only when it next checks. Tell the user to ask that bot to check its messages.
 
 ## Let bots message this session

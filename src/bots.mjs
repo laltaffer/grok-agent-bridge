@@ -9,6 +9,7 @@ import { sanitizeHandle, shareable } from './live.mjs';
 
 const MAX_UNREAD = 20;
 const MAX_CHARS = 60000;
+const MAX_REPLIES = 20;
 export const KEYCHAIN_SERVICE = 'agent-bridge-webhook';
 
 const botDir = (bot) => path.join(dirs.outbox, bot);
@@ -113,7 +114,7 @@ export async function checkMessages({ bot, waitSeconds, includeRead }) {
   const elsewhere = unreadByBot().filter((b) => b.bot !== name);
   return {
     bot: name,
-    messages: found.map((m) => ({ message_id: m.message_id, from: m.from, sent_at: m.sentAt, text: m.text, ...(m.reply ? { your_reply: m.reply } : {}) })),
+    messages: found.map((m) => ({ message_id: m.message_id, from: m.from, sent_at: m.sentAt, text: m.text, ...(repliesTo(m).length ? { your_replies: repliesTo(m) } : {}) })),
     ...(elsewhere.length ? { unread_for_other_bots: elsewhere } : {}),
   };
 }
@@ -123,21 +124,51 @@ export function unreadByBot() {
   return fs.readdirSync(dirs.outbox).map((bot) => ({ bot, unread: messages(bot).filter((m) => m.status === 'unread').length })).filter((b) => b.unread);
 }
 
+// 0.2.0 stored a single `reply`, which its sender has already seen.
+const repliesTo = (m) => m.replies ?? (m.reply ? [m.reply] : []);
+const taken = (m) => m.taken ?? (m.reply ? 1 : 0);
+
+// A bot may answer the same message again, to correct or add to what it said.
 export function replyToMessage({ messageId, text }) {
   const m = findBotMessage(messageId);
   if (!m) throw new Error('Unknown message_id');
-  withLock(botDir(m.bot), () => {
+  const count = withLock(botDir(m.bot), () => {
     const cur = findBotMessage(messageId);
-    if (cur.status === 'replied') throw new Error('Already replied to that message; use send_to_session or wait for the next one');
-    save({ ...cur, status: 'replied', reply: text, repliedAt: new Date().toISOString() });
+    const replies = [...repliesTo(cur), text];
+    if (replies.length > MAX_REPLIES) throw new Error(`That message already has ${MAX_REPLIES} replies`);
+    const { reply, ...rest } = cur;
+    save({ ...rest, status: 'replied', replies, taken: taken(cur), repliedAt: new Date().toISOString() });
+    return replies.length;
   });
   audit({ event: 'bot_reply', bot: m.bot, message_id: messageId, prompt: promptDigest(text) });
-  return { message_id: messageId, status: 'replied' };
+  return {
+    message_id: messageId,
+    status: 'replied',
+    ...(count > 1 ? { note: 'Added to your earlier reply. The Claude session sees it now if it is still waiting, or the next time it messages you.' } : {}),
+  };
 }
 
+function takeReplies(messageId) {
+  const { bot } = findBotMessage(messageId);
+  return withLock(botDir(bot), () => {
+    const cur = findBotMessage(messageId);
+    const fresh = repliesTo(cur).slice(taken(cur));
+    if (fresh.length) save({ ...cur, taken: repliesTo(cur).length });
+    return fresh;
+  });
+}
+
+// The replies the sender has not seen yet; waits for one if there are none.
 export async function waitBotReply(messageId, seconds) {
   const m = findBotMessage(messageId);
   if (!m) throw new Error('Unknown message_id');
-  await waitFor(() => findBotMessage(messageId)?.status === 'replied', seconds, { file: bell(botDir(m.bot)) });
-  return findBotMessage(messageId);
+  const waiting = () => { const cur = findBotMessage(messageId); return cur && repliesTo(cur).length > taken(cur); };
+  await waitFor(waiting, seconds, { file: bell(botDir(m.bot)) });
+  return { bot: m.bot, replies: findBotMessage(messageId) ? takeReplies(messageId) : [] };
+}
+
+// Replies that came after the session stopped waiting, for messages sent from this folder.
+export function lateReplies({ bot, cwd }) {
+  return messages(bot).filter((m) => m.cwd === cwd)
+    .flatMap((m) => takeReplies(m.message_id).map((text) => ({ message_id: m.message_id, text })));
 }

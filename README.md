@@ -40,7 +40,7 @@ agent-bridge send 3d-modeling "V2 is done: 80 x 40 x 12 mm, 2.4 mm walls. File: 
 agent-bridge send chief-of-staff --wait "PETG or PLA for the outdoor mount?"
 ```
 
-With `--wait`, the command exits when the bot replies. Claude Code runs it in the background and picks up again when it exits, so you don't have to relay anything.
+With `--wait`, the command exits when the bot replies. Claude Code runs it in the background and picks up again when it exits, so you don't have to relay anything. A bot can answer the same message again to correct itself: `agent-bridge wait <message_id>` catches that, and anything missed is shown the next time you send to that bot from the same folder.
 
 Bots read their messages with the `check_messages` tool. By default they check when you ask them to. To have a message wake the bot:
 

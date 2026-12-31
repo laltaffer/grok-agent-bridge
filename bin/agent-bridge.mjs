@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { STATE_DIR, ensureDirs, writeJson } from '../src/state.mjs';
 import { loadConfig, saveConfig, expandHome, effectiveTier, sealedDescendant, listProjects, CONFIG_FILE } from '../src/config.mjs';
 import { listSessions, getSession, findMail, register, unregister, sanitizeHandle, openListener, takeMail, replyFromSession, shareable } from '../src/live.mjs';
-import { sendToBot, waitBotReply, checkWebhookUrl, keyAccount, unreadByBot, KEYCHAIN_SERVICE } from '../src/bots.mjs';
+import { sendToBot, waitBotReply, lateReplies, checkWebhookUrl, keyAccount, unreadByBot, KEYCHAIN_SERVICE } from '../src/bots.mjs';
 import { getJob } from '../src/jobs.mjs';
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
@@ -36,7 +36,9 @@ const grokConfig = () => ({
 
 async function printReply(id) {
   const m = await waitBotReply(id, 24 * 3600);
-  console.log(m.status === 'replied' ? fromGrok(id, m.reply) : `No reply from "${m.bot}" in 24 hours.`);
+  if (!m.replies.length) return console.log(`No reply from "${m.bot}" in 24 hours.`);
+  for (const text of m.replies) console.log(fromGrok(id, text));
+  console.log(`The bot can still correct or add to this. To catch that, run in the background: agent-bridge wait ${id}`);
 }
 
 const commands = {
@@ -106,6 +108,7 @@ const commands = {
     if (!bot) die('usage: agent-bridge send <bot> [--wait] <text, or - for stdin>');
     const m = await sendToBot(loadConfig(), { bot, text: messageText(words), cwd: process.cwd() });
     console.log(`Sent ${m.message_id} to "${m.bot}" (${m.wake === 'no_webhook' ? 'it reads this when it next checks its messages; no webhook is set up' : m.wake}).`);
+    for (const r of lateReplies({ bot: m.bot, cwd: process.cwd() })) console.log(`Arrived earlier, about ${r.message_id}:\n${fromGrok(r.message_id, r.text)}`);
     if (wait) await printReply(m.message_id);
   },
 

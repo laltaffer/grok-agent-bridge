@@ -1,6 +1,6 @@
 {
   "name": "grok-agent-bridge",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
   "description": "Two-way local bridge between Grok Bot and Claude Code or Codex on your Mac",

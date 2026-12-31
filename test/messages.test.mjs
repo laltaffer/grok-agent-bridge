@@ -12,7 +12,7 @@ const home = fs.mkdtempSync(path.join(os.tmpdir(), 'ab-msg-'));
 process.env.AGENT_BRIDGE_HOME = home;
 const { effectiveTier, sealedDescendant, listProjects, saveConfig, loadConfig } = await import('../src/config.mjs');
 const { register, getSession, sanitizeHandle, openListener, takeMail, sendToSession, replyFromSession, getReply, listSessions } = await import('../src/live.mjs');
-const { sendToBot, checkMessages, replyToMessage, waitBotReply, wakeBot, checkWebhookUrl, keyAccount } = await import('../src/bots.mjs');
+const { sendToBot, checkMessages, replyToMessage, waitBotReply, lateReplies, wakeBot, checkWebhookUrl, keyAccount } = await import('../src/bots.mjs');
 
 const HOOK = 'https://hooks.example.com/automations/webhook/abc';
 const config = (extra = {}) => ({ bins: {}, limits: { maxOutputChars: 1000 }, projects: {}, bots: {}, ...extra });
@@ -36,9 +36,34 @@ test('Claude to bot and back', async () => {
   assert.equal((await checkMessages({ bot: '3d-modeling', waitSeconds: 0, includeRead: true })).messages.length, 1);
   const waiting = waitBotReply(m.message_id, 5);
   replyToMessage({ messageId: m.message_id, text: 'Print it' });
-  assert.equal((await waiting).reply, 'Print it');
-  assert.throws(() => replyToMessage({ messageId: m.message_id, text: 'again' }), /Already replied/);
+  assert.deepEqual((await waiting).replies, ['Print it']);
   assert.throws(() => replyToMessage({ messageId: '../../config', text: 'x' }), /Unknown/);
+});
+
+test('a bot can correct its reply, and each correction reaches the sender once', async () => {
+  const cwd = project('private');
+  const say = (id, text) => replyToMessage({ messageId: id, text });
+  const m = await sendToBot(config(), { bot: 'fixer', text: 'Which camera?', cwd });
+  assert.equal(say(m.message_id, 'Not sure').note, undefined);
+  assert.deepEqual((await waitBotReply(m.message_id, 0)).replies, ['Not sure']);
+  const waiting = waitBotReply(m.message_id, 5);
+  assert.match(say(m.message_id, 'B0033').note, /earlier reply/);
+  assert.deepEqual((await waiting).replies, ['B0033']);
+  assert.deepEqual((await waitBotReply(m.message_id, 0)).replies, []);
+  // Nobody is waiting: it is kept for the next send from the same folder.
+  say(m.message_id, 'Delivered Dec 30');
+  assert.deepEqual(lateReplies({ bot: 'fixer', cwd: project('private') }), []);
+  assert.deepEqual(lateReplies({ bot: 'fixer', cwd }).map((r) => r.text), ['Delivered Dec 30']);
+  assert.deepEqual(lateReplies({ bot: 'fixer', cwd }), []);
+  const seen = await checkMessages({ bot: 'fixer', waitSeconds: 0, includeRead: true });
+  assert.deepEqual(seen.messages[0].your_replies, ['Not sure', 'B0033', 'Delivered Dec 30']);
+  // A message answered under 0.2.0 has one `reply`; only what comes after it is new.
+  const f = path.join(home, 'outbox', 'fixer', `${m.message_id}.json`);
+  const { replies, taken, ...rest } = JSON.parse(fs.readFileSync(f, 'utf8'));
+  fs.writeFileSync(f, JSON.stringify({ ...rest, reply: 'old answer' }));
+  assert.deepEqual(lateReplies({ bot: 'fixer', cwd }), []);
+  say(m.message_id, 'new answer');
+  assert.deepEqual((await waitBotReply(m.message_id, 0)).replies, ['new answer']);
 });
 
 test('nothing goes to a bot from a sealed or tierless folder, or one sealed after sending', async () => {
