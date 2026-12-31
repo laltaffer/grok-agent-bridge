@@ -97,7 +97,7 @@ Know the limits:
 
 ## Status
 
-Tested on macOS with Grok Bot 1.16: a real bot listing projects, asking Claude a question, and reading and answering a message sent with `send --wait`. Tested with the real Claude Code and Codex CLIs: read and write runs, follow-ups, cancelling, and messages to a Codex thread. Messages started by a bot (`listen` and `reply`) are tested through the real connector server, but not yet by a live bot. Also not yet tested against the live app: the webhook wake-up, and the terminal channel session. The webhook format was read from the desktop app and may change.
+Tested on macOS with Grok Bot 1.16: a real bot listing projects, asking Claude a question, reading and answering a message sent with `send --wait`, being woken by its webhook, and replying twice to one message. Tested with the real Claude Code and Codex CLIs: read and write runs, follow-ups, cancelling, and messages to a Codex thread. Messages started by a bot (`listen` and `reply`) are tested through the real connector server, but not yet by a live bot. Also not yet tested against the live app: the terminal channel session. The webhook format was read from the desktop app and may change. In the one webhook test so far, the bot answered about two and a half minutes after the message was sent.
 
 ## Related projects
 
