@@ -44,7 +44,7 @@ With `--wait`, the command exits when the bot replies. Claude Code runs it in th
 
 Bots read their messages with the `check_messages` tool. By default they check when you ask them to. To have a message wake the bot:
 
-1. In Grok Bot, give that bot a routine with a webhook trigger. Use this instruction: *Call the agent-bridge tool check_messages with bot "3d-modeling". Act on what it says, then answer with reply_to_message.*
+1. In Grok Bot, give that bot a routine with a webhook trigger. Use this instruction: *Call the agent-bridge tool check_messages with bot "3d-modeling". Act on what it says, then answer with reply_to_message. If agent-bridge is not available in this run, do not read its files another way: ask the main chat to check and answer.* The last part matters: in our tests, routine runs did not get the connector, and the main chat did.
 2. Copy the routine's webhook URL and run `agent-bridge bot 3d-modeling <url>`. Paste the key when asked. It goes straight into your macOS Keychain, filed under that bot and that host.
 
 The webhook call says only that a message is waiting. The text stays on your Mac until the bot reads it.
@@ -90,6 +90,7 @@ Bots read messages and posts written by other people, so the bridge treats every
 Know the limits:
 
 - What a bot reads goes to xAI, under your Grok Bot account.
+- These limits cover only what goes through the bridge. **Execution on Local Computer** is Grok Bot's own permission, and a bot may be able to use it to read files on your Mac directly. Neither the project list nor `.sealed` stops that.
 - All bots that use the connector share it. Grok Bot doesn't tell the bridge which bot is calling, so any of them can read another's messages.
 - A session you open to Grok keeps its own permissions. Claude Code still asks you before it does anything it would normally ask about.
 - `.sealed` files inside `node_modules` or `.git` are not looked for.
@@ -97,7 +98,7 @@ Know the limits:
 
 ## Status
 
-Tested on macOS with Grok Bot 1.16: a real bot listing projects, asking Claude a question, reading and answering a message sent with `send --wait`, being woken by its webhook, and replying twice to one message. Tested with the real Claude Code and Codex CLIs: read and write runs, follow-ups, cancelling, and messages to a Codex thread. Messages started by a bot (`listen` and `reply`) are tested through the real connector server, but not yet by a live bot. Also not yet tested against the live app: the terminal channel session. The webhook format was read from the desktop app and may change. In the one webhook test so far, the bot answered about two and a half minutes after the message was sent.
+Tested on macOS with Grok Bot 1.16: a real bot listing projects, asking Claude a question, reading and answering a message sent with `send --wait`, replying twice to one message, and answering a webhook with no prompt from the user (the routine run hands the message to the bot's main chat). Tested with the real Claude Code and Codex CLIs: read and write runs, follow-ups, cancelling, and messages to a Codex thread. Messages started by a bot (`listen` and `reply`) are tested through the real connector server, but not yet by a live bot. Also not yet tested against the live app: the terminal channel session. The webhook format was read from the desktop app and may change. With the hand-off to the main chat in the routine's instruction, the bot answered 32 seconds after the message was sent (one test).
 
 ## Related projects
 
